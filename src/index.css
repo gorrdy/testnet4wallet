@@ -460,6 +460,24 @@ a:hover { color: #c4b5fd; }
 .faucet-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); text-decoration: none; }
 
 /* Send ---------------------------------------------------------------------- */
+.amount-label {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0 2px;
+  font-size: 12px;
+}
+.amount-available {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.amount-available:hover { text-decoration: underline; }
+
+.remaining-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 4px 2px 0;
+}
+
 .amount-field {
   position: relative;
 }

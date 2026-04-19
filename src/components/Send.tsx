@@ -22,7 +22,7 @@ interface Props {
 
 export function Send({ prefill, onClearPrefill, onOpenScanner }: Props) {
   const { t } = useI18n();
-  const { send, feeRates, utxos } = useWallet();
+  const { send, feeRates, utxos, confirmedBalance } = useWallet();
   const [to, setTo] = useState('');
   const [amount, setAmount] = useState('');
   const [useMax, setUseMax] = useState(false);
@@ -47,6 +47,21 @@ export function Send({ prefill, onClearPrefill, onOpenScanner }: Props) {
   }, [feePreset, feeRates]);
 
   const amountSats = useMemo(() => parseBtcToSats(amount), [amount]);
+
+  // Live plan for the form stage — drives the "Remaining" preview.
+  const livePlan = useMemo(() => {
+    if (utxos.length === 0) return null;
+    const target = useMax ? 0n : amountSats ?? 0n;
+    if (!useMax && (amountSats === null || amountSats <= 0n)) return null;
+    try {
+      return planTransaction({ utxos, amountSats: target, feeRate, sendMax: useMax });
+    } catch { return null; }
+  }, [utxos, amountSats, feeRate, useMax]);
+
+  // How much stays behind in the wallet after the tx is sent.
+  const remaining = livePlan
+    ? confirmedBalance - livePlan.sendAmount - livePlan.feeSats
+    : null;
 
   const validationError = useMemo(() => {
     if (!to.trim()) return null;
@@ -132,6 +147,8 @@ export function Send({ prefill, onClearPrefill, onOpenScanner }: Props) {
           <div className="mono small review-addr">{to}</div>
           <div className="muted">{t.fee}</div>
           <div><BtcAmount sats={previewFee} /> <span className="small muted">· {feeRate} sat/vB</span></div>
+          <div className="muted">{t.remaining}</div>
+          <div><BtcAmount sats={confirmedBalance - plan.sendAmount - plan.feeSats} /></div>
         </div>
         <div className="row">
           <button className="btn btn-ghost" onClick={() => setStage('form')} disabled={stage === 'broadcasting'}>
@@ -166,6 +183,17 @@ export function Send({ prefill, onClearPrefill, onOpenScanner }: Props) {
         </div>
       </div>
 
+      <div className="amount-label">
+        <span className="muted small">{t.available}</span>
+        <button
+          type="button"
+          className="btn-link amount-available"
+          onClick={() => setUseMax(true)}
+        >
+          {formatBtc(confirmedBalance)} BTC
+        </button>
+      </div>
+
       <div className="field amount-field">
         <input
           className="input mono amount-input"
@@ -183,6 +211,15 @@ export function Send({ prefill, onClearPrefill, onOpenScanner }: Props) {
           {t.useMax}
         </button>
       </div>
+
+      {remaining !== null && (
+        <div className="remaining-row small">
+          <span className="muted">{t.remaining}</span>
+          <span className={remaining < 0n ? 'err' : 'mono'}>
+            {formatBtc(remaining < 0n ? 0n : remaining)} BTC
+          </span>
+        </div>
+      )}
 
       <div className="fee-row">
         <FeeChip label={t.feeFast} active={feePreset === 'fast'} onClick={() => setFeePreset('fast')} rate={feeRates?.fastestFee} />

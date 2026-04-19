@@ -95,6 +95,8 @@ export const STRINGS = {
     errAmountZero: 'Částka musí být větší než nula.',
     errInsufficient: 'Na pokrytí částky a poplatku nemáš dost mincí.',
     errNoUtxos: 'Peněženka nemá žádné UTXO k utracení. Nejdřív si pošli testovací BTC.',
+    available: 'K dispozici',
+    remaining: 'Zbude',
     // History
     historyTitle: 'Historie transakcí',
     historyEmpty: 'Zatím žádné transakce. Jakmile si pošleš testovací BTC, objeví se tu.',
@@ -239,6 +241,8 @@ export const STRINGS = {
     errAmountZero: 'Amount must be greater than zero.',
     errInsufficient: 'Not enough coins to cover amount + fee.',
     errNoUtxos: 'No UTXOs to spend yet. Get some testnet BTC first.',
+    available: 'Available',
+    remaining: 'Remaining',
     historyTitle: 'Transaction history',
     historyEmpty: 'No transactions yet. They will appear here once you receive or send.',
     incoming: 'Received',
