@@ -1,73 +1,58 @@
-# React + TypeScript + Vite
+# InEV Testnet Wallet
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Výuková Bitcoin testnet peněženka (PWA) pro školy. Nasazeno na **[inev.gorrdy.cz](https://inev.gorrdy.cz)**.
 
-Currently, two official plugins are available:
+Educational Bitcoin testnet wallet built as a PWA — installable to the home screen, works offline, uses only testnet4 coins (no real money at risk).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Stack
 
-## React Compiler
+- **Vite + React 19 + TypeScript**
+- **PWA** via `vite-plugin-pwa` (manifest + service worker, offline shell, prompt-based update)
+- Crypto: [`@scure/btc-signer`](https://github.com/paulmillr/scure-btc-signer), [`@scure/bip32`](https://github.com/paulmillr/scure-bip32), [`@scure/bip39`](https://github.com/paulmillr/scure-bip39) — audited, no Node polyfills
+- API: [mempool.space testnet4](https://mempool.space/testnet4) via same-origin nginx proxy (REST + WebSocket)
+- QR scanning: [`qr-scanner`](https://github.com/nimiq/qr-scanner)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Features
 
-## Expanding the ESLint configuration
+- HD wallet (BIP39 mnemonic + BIP84 `m/84'/1'/0'/…` derivation → P2WPKH `tb1q…` addresses)
+- Home screen with hero balance and recent activity list
+- Send / Receive / Scan as bottom-sheet overlays (swipe down to close)
+- QR scan of BIP21 URIs (`bitcoin:tb1q…?amount=…`) — auto-fills the Send form
+- Live fees + balance updates via mempool.space WebSocket (no polling)
+- Live fee presets (Fast / Normal / Slow) + exact fee preview at review
+- PWA: install prompts (Android native, iOS share-sheet hint), update banner with manual re-check
+- i18n: Czech + English, switchable in Settings
+- Dark black/purple fintech theme
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Development
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+pnpm install
+pnpm dev      # http://127.0.0.1:5175
+pnpm build    # → dist/
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+`vite.config.ts` proxies `/api` to mempool.space in dev; in production nginx does the same.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Deploy
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Static `dist/` served behind nginx (`/etc/nginx/sites-available/inev.gorrdy.cz`) with:
+- Reverse proxy `/api/ → https://mempool.space/testnet4/api/` (REST + WS)
+- HSTS, strict CSP, Permissions-Policy, CORS locked to own origin
+- Let's Encrypt certificate via certbot
+
+```bash
+pnpm build && sudo rsync -a --delete dist/ /var/www/inev.gorrdy.cz/
 ```
+
+## Security
+
+- Audited crypto libraries (`@scure/*`), no hand-rolled primitives
+- Strict CSP (`default-src 'self'`) with `worker-src blob:` for QR scanner
+- HSTS, X-Frame-Options DENY + `frame-ancestors 'none'`
+- Unicode bidi/zero-width chars stripped from scanned addresses (anti-spoof)
+- Seed (BIP39 12 words) stored in `localStorage` plaintext **by design** — this is an educational testnet wallet; students are shown where their keys live. Never use for mainnet funds.
+
+## License
+
+MIT
